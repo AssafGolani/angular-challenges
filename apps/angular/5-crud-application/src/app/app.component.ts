@@ -1,49 +1,35 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, inject, OnInit } from '@angular/core';
-import { randText } from '@ngneat/falso';
+import { Component, inject } from '@angular/core';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { TodoItem } from './todo.model';
+import { TodoItemComponent } from './todo-item/todo-item.component';
+import { TodoStore } from './todo.store';
 
 @Component({
-  imports: [],
+  imports: [MatProgressSpinnerModule, TodoItemComponent],
   selector: 'app-root',
+  providers: [TodoStore],
   template: `
-    @for (todo of todos; track todo.id) {
-      {{ todo.title }}
-      <button (click)="update(todo)">Update</button>
+    @if (store.loading()) {
+      <mat-spinner diameter="40" />
+    }
+
+    @for (todo of store.todos(); track todo.id) {
+      <app-todo-item
+        [todo]="todo"
+        (update)="onUpdate($event)"
+        (delete)="onDelete($event)"
+      />
     }
   `,
-  styles: [],
 })
-export class AppComponent implements OnInit {
-  private http = inject(HttpClient);
+export class AppComponent {
+  protected readonly store = inject(TodoStore);
 
-  todos!: any[];
-
-  ngOnInit(): void {
-    this.http
-      .get<any[]>('https://jsonplaceholder.typicode.com/todos')
-      .subscribe((todos) => {
-        this.todos = todos;
-      });
+  onUpdate(todo: TodoItem): void {
+    this.store.updateTodo(todo);
   }
 
-  update(todo: any) {
-    this.http
-      .put<any>(
-        `https://jsonplaceholder.typicode.com/todos/${todo.id}`,
-        JSON.stringify({
-          todo: todo.id,
-          title: randText(),
-          body: todo.body,
-          userId: todo.userId,
-        }),
-        {
-          headers: {
-            'Content-type': 'application/json; charset=UTF-8',
-          },
-        },
-      )
-      .subscribe((todoUpdated: any) => {
-        this.todos[todoUpdated.id - 1] = todoUpdated;
-      });
+  onDelete(id: number): void {
+    this.store.deleteTodo(id);
   }
 }
